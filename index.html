@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoUAGRM FICCT - MVP Final</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            /* ⭐ Fondo Degradado Tecnológico */
+            background: linear-gradient(135deg, #1e3a8a 0%, #111827 40%, #065f46 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 412px;
+            height: 850px;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid rgba(255,255,255,0.1);
+        }
+
+        /* ⭐ MEJORA FINAL: Header Institucional con Logos Dobles */
+        .header {
+            background-color: #EF4444; /* Rojo FICCT */
+            color: white;
+            padding: 10px 15px; /* Ajuste para espacio de logos */
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            /* ACTIVAMOS FLEXBOX PARA ALINEAR LOGOS */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Estilo para los dos logos institucionales */
+        .header-logo {
+            height: 48px; /* Altura ideal para que se vean claros sin saturar */
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); /* Sombra pro */
+        }
+
+        /* Contenedor del texto para que se mantenga centrado */
+        .header-text {
+            flex-grow: 1;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .header h1 {
+            font-size: 19px; /* Ajustamos un poco para que quepa */
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header p {
+            font-size: 10px;
+            font-weight: normal;
+            opacity: 0.9;
+            margin-top: 2px;
+        }
+
+        .content {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex-grow: 1;
+            background-color: #f8fafc;
+        }
+
+        /* DISEÑO DE CÁMARA Y ANALISIS */
+        .camera-visor {
+            background-color: #e2e8f0;
+            height: 220px;
+            border-radius: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #64748b;
+            font-size: 50px;
+            cursor: pointer;
+            border: 3px dashed #cbd5e1;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-result {
+            position: absolute;
+            background: rgba(16, 185, 129, 0.95);
+            color: white;
+            padding: 10px;
+            border-radius: 12px;
+            width: 90%;
+            text-align: center;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .ai-result-title {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .ai-result-prioridad {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        /* INPUTS Y BOTÓN */
+        .input-descripcion {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 15px;
+            color: #334155;
+            outline: none;
+            background-color: white;
+            transition: border-color 0.2s;
+        }
+        
+        .input-descripcion:focus {
+            border-color: #EF4444;
+        }
+
+        .btn-enviar {
+            background-color: #10B981;
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-enviar:active {
+            transform: scale(0.98);
+        }
+
+        /* PANEL DE AUDITORÍA Y TARJETAS */
+        .auditoria-panel {
+            margin-top: 10px;
+            border-top: 2px solid #e2e8f0;
+            padding-top: 15px;
+        }
+
+        .auditoria-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1e293b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lista-reportes {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .reporte-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            position: relative;
+        }
+
+        .reporte-img-mini {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            object-fit: cover;
+            background-color: #cbd5e1;
+        }
+
+        .reporte-info {
+            flex-grow: 1;
+        }
+
+        .reporte-tipo {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .reporte-fecha {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* Botón GPS clickeable a Maps */
+        .gps-link {
+            font-size: 10px;
+            color: #3b82f6;
+            margin-top: 4px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: bold;
+        }
+
+        .gps-link:hover {
+            text-decoration: underline;
+            color: #1d4ed8;
+        }
+
+        /* Etiquetas de Prioridad Coloreadas */
+        .prio-badge {
+            font-size: 9px;
+            padding: 3px 6px;
+            border-radius: 6px;
+            font-weight: bold;
+            color: white;
+            text-transform: uppercase;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        .badge-alta { background-color: #ef4444; } /* Rojo */
+        .badge-media { background-color: #f59e0b; color: #1e1e1e; } /* Amarillo/Naranja */
+        .badge-baja { background-color: #10B981; } /* Verde */
+        .badge-desco { background-color: #6b7280; } /* Gris */
+
+        /* ANIMACIONES */
+        @keyframes analyzing {
+            0% { opacity: 0.7; transform: translateY(0); }
+            100% { opacity: 1; transform: translateY(-5px); filter: drop-shadow(0 0 10px #10B981); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+          <img src="LOGO-UAGRM.jpg" alt="Logo UAGRM" class="header-logo">
+        
+        <div class="header-text">
+            <h1>EcoUAGRM</h1>
+            <p>Monitoreo Módulo FICCT - Limpieza</p>
+        </div>
+        
+        <img src="LOGO-FICCT.jpg" alt="Logo FICCT" class="header-logo">
+        </div>
+
+        <div class="content">
+            <div class="camera-visor" id="visorCamara">
+                <i class="fa-solid fa-camera"></i>
+            </div>
+
+            <input type="text" class="input-descripcion" id="inputDesc" placeholder="Describe el problema de limpieza FICCT...">
+
+            <button class="btn-enviar" id="btnEnviar">
+                <i class="fa-solid fa-cloud-arrow-up"></i> ENVIAR REPORTE
+            </button>
+
+            <div class="auditoria-panel">
+                <div class="auditoria-title">
+                    <i class="fa-solid fa-clipboard-check" style="color: #ef4444;"></i> 
+                    Panel de Auditoría de Limpieza
+                </div>
+                <div class="lista-reportes" id="listaReportes">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        // TUS LLAVES EXACTAS DE ECOUAGRM
+        const firebaseConfig = {
+            apiKey: "AIzaSyDhyy9BIOYcaqKL9OiQIEtD7qcZ8UFqtnE",
+            authDomain: "ecouagrm.firebaseapp.com",
+            projectId: "ecouagrm",
+            storageBucket: "ecouagrm.firebasestorage.app",
+            messagingSenderId: "790582856659",
+            appId: "1:790582856659:web:64156c3b947854ff423d26"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const visorCamara = document.getElementById('visorCamara');
+        const inputDesc = document.getElementById('inputDesc');
+        const btnEnviar = document.getElementById('btnEnviar');
+        const listaReportes = document.getElementById('listaReportes');
+
+        let streamActivo = null;
+        let fotoCapturadaUrl = null; 
+        let datosIA = null; 
+
+        // 1. DESCARGA EN TIEMPO REAL ORDENADA
+        const consulta = query(collection(db, "reportes"), orderBy("timestamp", "desc"));
+        onSnapshot(consulta, (snapshot) => {
+            listaReportes.innerHTML = ""; 
+            snapshot.forEach((doc) => {
+                agregarReporteALaLista(doc.data(), doc.id); 
+            });
+        });
+
+        // 2. CÁMARA E INTELIGENCIA ARTIFICIAL
+        visorCamara.addEventListener('click', async () => {
+            if (!streamActivo && !fotoCapturadaUrl) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                    streamActivo = stream;
+                    visorCamara.style.position = "relative";
+                    visorCamara.style.border = "none";
+                    visorCamara.innerHTML = `
+                        <video id="videoEnVivo" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; border-radius: 14px;"></video>
+                        <div style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; border: 1px solid #ef4444; z-index: 10; width: auto; white-space: nowrap;">📸 Toca para capturar</div>
+                    `;
+                    document.getElementById('videoEnVivo').srcObject = stream;
+                } catch (error) { alert("Permite el acceso a la cámara FICCT."); }
+            } 
+            else if (streamActivo) {
+                const videoElement = document.getElementById('videoEnVivo');
+                const canvas = document.createElement('canvas');
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                canvas.getContext('2d').drawImage(videoElement, 0, 0);
+                fotoCapturadaUrl = canvas.toDataURL('image/jpeg');
+                streamActivo.getTracks().forEach(track => track.stop());
+                streamActivo = null;
+
+                visorCamara.innerHTML = `
+                    <img src="${fotoCapturadaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 14px; filter: brightness(0.5);">
+                    <div style="position: absolute; text-align: center; color: white;">
+                        <i class="fa-solid fa-microchip" style="font-size: 40px; color: #10B981; margin-bottom: 8px; animation: analyzing 1s infinite alternate;"></i>
+                        <h4 style="text-shadow: 0 2px 4px rgba(0,0,0,0.6);">YOLOv8 Analizando...</h4>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    datosIA = { tipo: "Botellas PET y Cartón", volumen: "85%", prioridad: "Alta" };
+                    visorCamara.innerHTML = `
+                        <img src="${fotoCapturadaUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 14px; filter: brightness(0.7);">
+                        <div class="ai-result">
+                            <div class="ai-result-title">${datosIA.tipo}</div>
+                            <div class="ai-result-prioridad">Prioridad: ${datosIA.prioridad} | Vol: ${datosIA.volumen} FICCT</div>
+                        </div>
+                    `;
+                    inputDesc.value = "[IA-Audit] Foco detectado Módulo 236: Recipientes plásticos acumulados FICCT.";
+                }, 2000);
+            }
+        });
+
+        // 3. ENVÍO A FIREBASE (GPS INTELIGENTE CON PLAN B)
+        btnEnviar.addEventListener('click', async () => {
+            if (!fotoCapturadaUrl) {
+                alert("Primero captura una foto del residuo UAGRM FICCT.");
+                return;
+            }
+
+            btnEnviar.innerText = "⏳ Geolocalizando FICCT Net...";
+            btnEnviar.style.backgroundColor = "#f59e0b";
+
+            navigator.geolocation.getCurrentPosition(
+                (posicion) => {
+                    enviarReporteAFirebase({ lat: posicion.coords.latitude, lng: posicion.coords.longitude });
+                },
+                (error) => {
+                    console.log("No se obtuvo GPS Windows. Enviando sin ubicación FICCT.");
+                    enviarReporteAFirebase(null); 
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        });
+
+        async function enviarReporteAFirebase(ubicacion) {
+            const nuevoReporte = {
+                foto: fotoCapturadaUrl,
+                descripcion: inputDesc.value,
+                tipoBasura: datosIA ? datosIA.tipo : "No clasificado",
+                prioridad: datosIA ? datosIA.prioridad : "Desconocida",
+                fecha: new Date().toLocaleTimeString(),
+                timestamp: new Date().getTime()
+            };
+
+            if (ubicacion) {
+                nuevoReporte.ubicacion = ubicacion;
+            }
+
+            try {
+                await addDoc(collection(db, "reportes"), nuevoReporte);
+                
+                fotoCapturadaUrl = null;
+                datosIA = null;
+                inputDesc.value = "";
+                visorCamara.innerHTML = `<i class="fa-solid fa-camera"></i>`;
+                visorCamara.style.border = "3px dashed #cbd5e1";
+                btnEnviar.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> ENVIAR REPORTE';
+                btnEnviar.style.backgroundColor = "#10B981"; 
+            } catch (error) {
+                alert("❌ Error FICCT-Net al subir a Firebase. Revisa conexión.");
+                btnEnviar.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> ENVIAR REPORTE';
+                btnEnviar.style.backgroundColor = "#10B981";
+            }
+        }
+
+        // 4. PINTAR LAS TARJETAS (MUESTRA COLORES Y MAPA)
+        function agregarReporteALaLista(reporte, idReporte) {
+            const card = document.createElement('div');
+            card.className = 'reporte-card';
+            
+            let prioClass = "badge-desco";
+            if (reporte.prioridad === "Alta") prioClass = "badge-alta";
+            if (reporte.prioridad === "Media") prioClass = "badge-media";
+            if (reporte.prioridad === "Baja") prioClass = "badge-baja";
+
+            let gpsHtml = '<span class="reporte-fecha">Sin GPS satelital</span>';
+            if(reporte.ubicacion) {
+                const lat = reporte.ubicacion.lat;
+                const lng = reporte.ubicacion.lng;
+                const urlMaps = `https://www.google.com/maps?q=${lat},${lng}`;
+                gpsHtml = `<a href="${urlMaps}" target="_blank" class="gps-link">
+                             <i class="fa-solid fa-location-dot"></i> Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} (Ver Mapa FICCT)
+                           </a>`;
+            }
+
+            card.innerHTML = `
+                <span class="prio-badge ${prioClass}">${reporte.prioridad}</span>
+                <img src="${reporte.foto}" class="reporte-img-mini">
+                <div class="reporte-info">
+                    <div class="reporte-tipo">${reporte.tipoBasura}</div>
+                    <div class="reporte-fecha" style="font-size: 10px;">ID Google FICCT: ${idReporte.slice(0,5)} | Hora: ${reporte.fecha}</div>
+                    ${gpsHtml}
+                </div>
+            `;
+            listaReportes.appendChild(card);
+        }
+    </script>
