@@ -96,6 +96,7 @@
         .camera-visor {
             background-color: #e2e8f0;
             height: 220px;
+            flex-shrink: 0;
             border-radius: 18px;
             display: flex;
             justify-content: center;
@@ -302,6 +303,11 @@
                     <i class="fa-solid fa-clipboard-check" style="color: #ef4444;"></i> 
                     Panel de Auditoría de Limpieza
                 </div>
+                <div style="display: flex; gap: 8px; margin: 10px 0; justify-content: center;">
+                <button id="btnFiltroTodos" style="padding: 6px 12px; font-size: 11px; font-weight: bold; border-radius: 20px; border: 1px solid #cbd5e1; background: #1e3a8a; color: white; cursor: pointer;">Todos</button>
+                <button id="btnFiltroPendientes" style="padding: 6px 12px; font-size: 11px; font-weight: bold; border-radius: 20px; border: 1px solid #cbd5e1; background: white; color: #ef4444; cursor: pointer;">Pendientes</button>
+                <button id="btnFiltroSolucionados" style="padding: 6px 12px; font-size: 11px; font-weight: bold; border-radius: 20px; border: 1px solid #cbd5e1; background: white; color: #15803d; cursor: pointer;">Solucionados</button>
+            </div>
                 <div class="lista-reportes" id="listaReportes">
                     </div>
             </div>
@@ -310,7 +316,8 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
         // TUS LLAVES EXACTAS DE ECOUAGRM
         const firebaseConfig = {
@@ -329,7 +336,10 @@
         const inputDesc = document.getElementById('inputDesc');
         const btnEnviar = document.getElementById('btnEnviar');
         const listaReportes = document.getElementById('listaReportes');
-
+const btnFiltroTodos = document.getElementById('btnFiltroTodos');
+const btnFiltroPendientes = document.getElementById('btnFiltroPendientes');
+const btnFiltroSolucionados = document.getElementById('btnFiltroSolucionados');
+let filtroActual = "Todos";
         let streamActivo = null;
         let fotoCapturadaUrl = null; 
         let datosIA = null; 
@@ -341,6 +351,7 @@
             snapshot.forEach((doc) => {
                 agregarReporteALaLista(doc.data(), doc.id); 
             });
+            aplicarFiltro(filtroActual);
         });
 
         // 2. CÁMARA E INTELIGENCIA ARTIFICIAL
@@ -417,6 +428,7 @@
                 foto: fotoCapturadaUrl,
                 descripcion: inputDesc.value,
                 tipoBasura: datosIA ? datosIA.tipo : "No clasificado",
+                estado: "Pendiente",
                 prioridad: datosIA ? datosIA.prioridad : "Desconocida",
                 fecha: new Date().toLocaleTimeString(),
                 timestamp: new Date().getTime()
@@ -427,6 +439,15 @@
             }
 
             try {
+                // 1. Subir la foto a Firebase Storage con un nombre único basado en el tiempo
+            const storageRef = ref(storage, `reportes/foto_${Date.now()}.jpg`);
+            await uploadString(storageRef, fotoCapturadaUrl, 'data_url');
+            
+            // 2. Obtener el enlace corto de internet de esa foto
+            const urlRealFoto = await getDownloadURL(storageRef);
+            
+            // 3. Reemplazar la foto Base64 por el enlace corto antes de guardarlo en Firestore
+            nuevoReporte.foto = urlRealFoto;
                 await addDoc(collection(db, "reportes"), nuevoReporte);
                 
                 fotoCapturadaUrl = null;
@@ -444,34 +465,81 @@
         }
 
         // 4. PINTAR LAS TARJETAS (MUESTRA COLORES Y MAPA)
-        function agregarReporteALaLista(reporte, idReporte) {
-            const card = document.createElement('div');
-            card.className = 'reporte-card';
-            
-            let prioClass = "badge-desco";
-            if (reporte.prioridad === "Alta") prioClass = "badge-alta";
-            if (reporte.prioridad === "Media") prioClass = "badge-media";
-            if (reporte.prioridad === "Baja") prioClass = "badge-baja";
+       function agregarReporteALaLista(reporte, idReporte) {
+    const card = document.createElement('div');
+    card.className = 'reporte-card';
+    
+    // 1. Control de Estados: Si el reporte en Firebase no tiene estado aún, por defecto es "Pendiente"
+    const estadoActual = reporte.estado || "Pendiente";
+    
+    // 2. Mapeo de colores usando tus clases CSS existentes
+    let claseEstado = "badge-desco"; // Gris por defecto
+    if (estadoActual === "Pendiente") claseEstado = "badge-alta";    // Se pinta Rojo
+    if (estadoActual === "En Proceso") claseEstado = "badge-media";  // Se pinta Amarillo
+    if (estadoActual === "Solucionado") claseEstado = "badge-baja";  // Se pinta Verde
 
-            let gpsHtml = '<span class="reporte-fecha">Sin GPS satelital</span>';
-            if(reporte.ubicacion) {
-                const lat = reporte.ubicacion.lat;
-                const lng = reporte.ubicacion.lng;
-                const urlMaps = `https://www.google.com/maps?q=${lat},${lng}`;
-                gpsHtml = `<a href="${urlMaps}" target="_blank" class="gps-link">
-                             <i class="fa-solid fa-location-dot"></i> Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} (Ver Mapa FICCT)
-                           </a>`;
-            }
+    let gpsHtml = '<span class="reporte-fecha">Sin GPS satelital</span>';
+    if(reporte.ubicacion) {
+        const lat = reporte.ubicacion.lat;
+        const lng = reporte.ubicacion.lng;
+        gpsHtml = `<span class="reporte-fecha" style="color: #3b82f6;"><i class="fa-solid fa-location-dot"></i> Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}</span>`;
+    }
 
-            card.innerHTML = `
-                <span class="prio-badge ${prioClass}">${reporte.prioridad}</span>
-                <img src="${reporte.foto}" class="reporte-img-mini">
-                <div class="reporte-info">
-                    <div class="reporte-tipo">${reporte.tipoBasura}</div>
-                    <div class="reporte-fecha" style="font-size: 10px;">ID Google FICCT: ${idReporte.slice(0,5)} | Hora: ${reporte.fecha}</div>
-                    ${gpsHtml}
-                </div>
-            `;
-            listaReportes.appendChild(card);
+    // 3. Inyectamos el estado real en la etiqueta de la tarjeta
+    card.innerHTML = `
+        <span class="prio-badge ${claseEstado}">${estadoActual}</span>
+        <img src="${reporte.foto}" class="reporte-img-mini">
+        <div class="reporte-info">
+            <div class="reporte-tipo">${reporte.tipoBasura}</div>
+            <div class="reporte-fecha">ID: ${idReporte.slice(0,5)} | Hora: ${reporte.fecha}</div>
+            ${gpsHtml}
+        </div>
+    `;
+    // 4. CLIC INTERACTIVO: Al tocar la tarjeta, rota el estado directamente en la nube
+    card.addEventListener('click', async () => {
+        let proximoEstado = "En Proceso";
+        if (estadoActual === "En Proceso") proximoEstado = "Solucionado";
+        if (estadoActual === "Solucionado") proximoEstado = "Pendiente";
+
+        try {
+            const docRef = doc(db, "reportes", idReporte);
+            await updateDoc(docRef, { estado: proximoEstado });
+        } catch (error) {
+            alert("Error al actualizar el estado en Firebase");
         }
-    </script>
+    });
+    listaReportes.appendChild(card);
+}
+   // 5. CONTROL DE FILTROS: Ocultar o mostrar tarjetas en tiempo real
+function aplicarFiltro(filtro) {
+    filtroActual = filtro;
+    
+    // Cambiar colores de los botones para saber cuál está seleccionado
+    btnFiltroTodos.style.background = filtro === "Todos" ? "#1e3a8a" : "white";
+    btnFiltroTodos.style.color = filtro === "Todos" ? "white" : "#1e3a8a";
+    
+    btnFiltroPendientes.style.background = filtro === "Pendiente" ? "#ef4444" : "white";
+    btnFiltroPendientes.style.color = filtro === "Pendiente" ? "white" : "#ef4444";
+    
+    btnFiltroSolucionados.style.background = filtro === "Solucionado" ? "#15803d" : "white";
+    btnFiltroSolucionados.style.color = filtro === "Solucionado" ? "white" : "#15803d";
+
+    // Buscar todas las tarjetas y ocultar las que no coincidan con el filtro
+    const tarjetas = document.querySelectorAll('.reporte-card');
+    tarjetas.forEach(tarjeta => {
+        const badge = tarjeta.querySelector('.prio-badge');
+        const estadoTarjeta = badge ? badge.innerText.trim() : "Pendiente";
+        
+        if (filtro === "Todos" || estadoTarjeta === filtro) {
+            tarjeta.style.display = 'flex'; // Muestra la tarjeta
+        } else {
+            tarjeta.style.display = 'none'; // Oculta la tarjeta
+        }
+    });
+}
+
+// Escuchar los clics de los 3 botones de filtro
+btnFiltroTodos.addEventListener('click', () => aplicarFiltro("Todos"));
+btnFiltroPendientes.addEventListener('click', () => aplicarFiltro("Pendiente"));
+btnFiltroSolucionados.addEventListener('click', () => aplicarFiltro("Solucionado"));
+   </script>
